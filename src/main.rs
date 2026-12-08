@@ -16,7 +16,9 @@ fn main() -> io::Result<()> {
     .expect("failed to save cursor position");
     terminal::enable_raw_mode().expect("failed to enable raw mode");
 
-    let cells = Cells::new();
+    let mut cells = Cells::new();
+    cells.spawn();
+    cells.spawn();
     cells.render(&mut stdout);
 
     loop {
