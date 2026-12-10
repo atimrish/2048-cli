@@ -1,4 +1,4 @@
-use std::io::{Stdout, Write};
+use std::io::Stdout;
 
 use crossterm::{
     cursor, queue,
@@ -16,36 +16,77 @@ impl Cells {
         Cells([[0u32; 4]; 4])
     }
 
-    pub fn write_buffer(&self, stdout: &mut Stdout, x: u16, y: u16) {
-        let print_header = "┏━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┳━━━━━━━━━┓";
-        let print_spacer = "┃         ┃         ┃         ┃         ┃";
-        let print_border = "┣━━━━━━━━━╋━━━━━━━━━╋━━━━━━━━━╋━━━━━━━━━┫";
-        let print_footer = "┗━━━━━━━━━┻━━━━━━━━━┻━━━━━━━━━┻━━━━━━━━━┛";
-
-        queue!(
-            stdout,
-            cursor::MoveTo(x, y),
-            style::PrintStyledContent(print_header.with(Color::DarkGrey).on(Color::White)),
-            cursor::MoveToNextLine(1)
-        )
-        .expect("failed to queue");
+    pub fn write_buffer(&self, stdout: &mut Stdout, init_x: u16, init_y: u16) {
+        let print_header = "┏━━━━━━━━━┓";
+        let print_spacer = "┃         ┃";
+        let print_footer = "┗━━━━━━━━━┛";
+        let print_len = print_header.chars().count();
 
         for (y, row) in self.0.iter().enumerate() {
-            let print_row = format!("┃{:^9}┃{:^9}┃{:^9}┃{:^9}┃", row[0], row[1], row[2], row[3]);
-            let print_last = if y == 3 { print_footer } else { print_border };
+            for (x, cell) in row.iter().enumerate() {
+                let print_value = if *cell == 0 {
+                    print_spacer.to_string()
+                } else {
+                    format!("┃{:^9}┃", cell)
+                };
+                let current_x = init_x + (x * print_len) as u16;
+                let current_y = init_y + (y * 5) as u16;
 
-            queue!(
-                stdout,
-                style::PrintStyledContent(print_spacer.with(Color::DarkGrey).on(Color::White)),
-                cursor::MoveToNextLine(1),
-                style::PrintStyledContent(print_row.with(Color::DarkGrey).on(Color::White)),
-                cursor::MoveToNextLine(1),
-                style::PrintStyledContent(print_spacer.with(Color::DarkGrey).on(Color::White)),
-                cursor::MoveToNextLine(1),
-                style::PrintStyledContent(print_last.with(Color::DarkGrey).on(Color::White)),
-                cursor::MoveToNextLine(1),
-            )
-            .expect("failed to queue");
+                let content_color = match cell {
+                    2 => Color::Yellow,
+                    4 => Color::DarkBlue,
+                    8 => Color::Yellow,
+                    16 => Color::DarkMagenta,
+                    32 => Color::Yellow,
+                    64 => Color::DarkRed,
+                    128 => Color::Cyan,
+                    256 => Color::DarkBlue,
+                    512 => Color::Cyan,
+                    1024 => Color::DarkMagenta,
+                    2048 => Color::Green,
+                    4096 => Color::DarkBlue,
+                    _ => Color::DarkGrey,
+                };
+
+                let background_color = match cell {
+                    2 => Color::DarkBlue,
+                    4 => Color::Yellow,
+                    8 => Color::DarkMagenta,
+                    16 => Color::Yellow,
+                    32 => Color::DarkRed,
+                    64 => Color::Yellow,
+                    128 => Color::DarkBlue,
+                    256 => Color::Cyan,
+                    512 => Color::DarkMagenta,
+                    1024 => Color::Cyan,
+                    2048 => Color::DarkBlue,
+                    4096 => Color::Green,
+                    _ => Color::White,
+                };
+
+                queue!(
+                    stdout,
+                    cursor::MoveTo(current_x, current_y),
+                    style::PrintStyledContent(
+                        print_header.with(content_color).on(background_color)
+                    ),
+                    cursor::MoveTo(current_x, current_y + 1),
+                    style::PrintStyledContent(
+                        print_spacer.with(content_color).on(background_color)
+                    ),
+                    cursor::MoveTo(current_x, current_y + 2),
+                    style::PrintStyledContent(print_value.with(content_color).on(background_color)),
+                    cursor::MoveTo(current_x, current_y + 3),
+                    style::PrintStyledContent(
+                        print_spacer.with(content_color).on(background_color)
+                    ),
+                    cursor::MoveTo(current_x, current_y + 4),
+                    style::PrintStyledContent(
+                        print_footer.with(content_color).on(background_color)
+                    ),
+                )
+                .expect("failed to queue");
+            }
         }
     }
 
